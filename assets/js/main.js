@@ -140,9 +140,72 @@ const KIND = { r: "Research", a: "Applied project", c: "Community" };
     hit.appendChild(el("span", "node-dot"));
     b.appendChild(hit);
     b.appendChild(el("span", "node-label", p.label));
-    b.addEventListener("click", () => select(i, true));
-    brain.appendChild(b);
-    nodes.push(b);
+   let pointerStart = null;
+let dragged = false;
+let suppressClick = false;
+
+b.addEventListener("pointerdown", (e) => {
+  if (e.button !== 0) return;
+
+  const nodeRect = b.getBoundingClientRect();
+
+  pointerStart = {
+    x: e.clientX,
+    y: e.clientY,
+    offsetX: e.clientX - (nodeRect.left + nodeRect.width / 2),
+    offsetY: e.clientY - (nodeRect.top + nodeRect.height / 2)
+  };
+
+  dragged = false;
+  b.setPointerCapture(e.pointerId);
+});
+
+b.addEventListener("pointermove", (e) => {
+  if (!pointerStart) return;
+
+  const dx = e.clientX - pointerStart.x;
+  const dy = e.clientY - pointerStart.y;
+
+  if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+    dragged = true;
+    b.classList.add("is-dragging");
+  }
+
+  if (!dragged) return;
+
+  const rect = brain.getBoundingClientRect();
+
+  const x = e.clientX - rect.left - pointerStart.offsetX;
+  const y = e.clientY - rect.top - pointerStart.offsetY;
+
+  const left = Math.max(0, Math.min(100, x / rect.width * 100));
+  const top = Math.max(0, Math.min(100, y / rect.height * 100));
+
+  b.style.left = left + "%";
+  b.style.top = top + "%";
+});
+
+function stopDragging() {
+  if (dragged) suppressClick = true;
+
+  pointerStart = null;
+  b.classList.remove("is-dragging");
+}
+
+b.addEventListener("pointerup", stopDragging);
+b.addEventListener("pointercancel", stopDragging);
+
+b.addEventListener("click", () => {
+  if (suppressClick) {
+    suppressClick = false;
+    return;
+  }
+
+  select(i, true);
+});
+
+brain.appendChild(b);
+nodes.push(b);
 
     if (list) {
       const lb = el("button", null, p.label);
